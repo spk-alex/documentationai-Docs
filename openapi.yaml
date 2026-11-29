@@ -12925,6 +12925,12 @@
           "requestedAt": {
             "type": "integer",
             "minimum": 0
+          },
+          "sourceId": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[a-z0-9-]+(:[A-Za-z0-9_-]+)&#123;1,3&#125;$",
+            "description": "Integration source that needs the key, e.g. cloudbeds:&lt;propertyId>:&lt;reservationId>"
           }
         },
         "required": [
@@ -12958,6 +12964,12 @@
           "requestedAt": {
             "type": "integer",
             "minimum": 0
+          },
+          "sourceId": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[a-z0-9-]+(:[A-Za-z0-9_-]+)&#123;1,3&#125;$",
+            "description": "Integration source that needs the key, e.g. cloudbeds:&lt;propertyId>:&lt;reservationId>"
           }
         },
         "required": [

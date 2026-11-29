@@ -118,6 +118,7 @@ A physical key has been added to a lock.
 | `userId` | `string` | no | User the key is assigned to |
 | `messageId` | `string` | no |  |
 | `requestedAt` | `number` | no |  |
+| `sourceId` | `string` | no | The integration source that put the key on the lock (e.g. `cloudbeds:<propertyId>:<reservationId>`); absent for a key added with AddKey |
 
 ### KeyRemoved
 
@@ -140,6 +141,7 @@ A physical key has been removed from a lock.
 | `keyIndexNumber` | `number` | no | Key slot index |
 | `messageId` | `string` | no |  |
 | `requestedAt` | `number` | no |  |
+| `sourceId` | `string` | no | The integration source whose release took the key off the lock (its last source); absent for a key removed with RemoveKey |
 
 ### ResidentAdded
 
@@ -322,6 +324,47 @@ An IVR call to a resident about this lock ended (telephony-api). Delivered at le
 | `answeredAt` | `string` | no | ISO-8601 time the resident answered; absent when nobody answered |
 | `endedAt` | `string` | yes | ISO-8601 time the call reached its final status |
 | `durationSecs` | `number` | yes | Seconds from answer to end; 0 when nobody answered |
+
+### KeySourceGranted
+
+| | |
+|--|--|
+| **Source** | `spk.api` |
+| **detail-type** | `KeySourceGranted` |
+| **aggregateType** | `LockAggregate` |
+
+An integration source now also needs a key that was already on the lock; nothing was written to the device.
+
+**Payload fields (`detail.data`):**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `lockId` | `number` | yes | Numeric lock ID |
+| `uuid` | `string` | yes | Lock UUID |
+| `timestamp` | `string` | yes | ISO-8601 time of the domain event |
+| `keyUuid` | `string` | yes | UUID of the key |
+| `sourceId` | `string` | yes | The integration source that needs the key (e.g. `cloudbeds:<propertyId>:<reservationId>`) |
+| `manualRetained` | `boolean` | yes | True when the key was also added by hand (AddKey), so it stays on the lock after every source releases it |
+
+### KeySourceReleased
+
+| | |
+|--|--|
+| **Source** | `spk.api` |
+| **detail-type** | `KeySourceReleased` |
+| **aggregateType** | `LockAggregate` |
+
+An integration source no longer needs a key that stays on the lock for another source or a manual grant.
+
+**Payload fields (`detail.data`):**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `lockId` | `number` | yes | Numeric lock ID |
+| `uuid` | `string` | yes | Lock UUID |
+| `timestamp` | `string` | yes | ISO-8601 time of the domain event |
+| `keyUuid` | `string` | yes | UUID of the key |
+| `sourceId` | `string` | yes | The integration source that released the key |
 
 ---
 

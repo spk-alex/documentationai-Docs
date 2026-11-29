@@ -45,6 +45,8 @@ description: Πώς να λαμβάνετε events της SmartphoneKey μέσω
 | `LockOpenUnconfirmed` | An unlock was sent but the lock did not confirm the bolt moved, or did not answer in time |
 | `KeyWriteRequested` | A key write to physical NFC hardware was requested |
 | `LockIvrCallCompleted` | An IVR call to a resident about this lock ended (telephony-api). Delivered at least once — deduplicate on `callId` |
+| `KeySourceGranted` | An integration source now also needs a key that was already on the lock; nothing was written to the device |
+| `KeySourceReleased` | An integration source no longer needs a key that stays on the lock for another source or a manual grant |
 
 ### Temporary key events (`spk.api`)
 
