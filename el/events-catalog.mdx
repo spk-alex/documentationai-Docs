@@ -1921,7 +1921,7 @@ An RTSP camera's low-latency mode was switched on or off.
 | **detail-type** | `RtspCameraLockAssigned` |
 | **aggregateType** | `RtspCameraAggregate` |
 
-A lock was assigned to an RTSP camera: the app shows the lock's open button on the camera's view.
+A lock was assigned to an RTSP camera: the app shows the lock's open button on the camera's view. A camera has one lock; a new one replaces it.
 
 **Πεδία payload (`detail.data`):**
 
@@ -1929,6 +1929,7 @@ A lock was assigned to an RTSP camera: the app shows the lock's open button on t
 |---|---|---|---|
 | `cameraId` | `string` | ναι | Camera ID |
 | `lockId` | `number` | ναι | Numeric id of the assigned lock |
+| `replacedLockId` | `number` | όχι | Numeric id of the lock this assignment replaced; absent when the camera had none |
 | `assignedAt` | `string` | ναι |  |
 
 ### RtspCameraLockUnassigned

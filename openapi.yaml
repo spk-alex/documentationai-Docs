@@ -4349,7 +4349,7 @@
     },
     "/rtsp-cameras/{id}/AssignLock": {
       "post": {
-        "summary": "Assign a lock to a RTSP camera, so the app shows the lock's open button on the camera's view",
+        "summary": "Assign a RTSP camera's lock, so the app shows its open button on the camera's view; it replaces the camera's current lock",
         "operationId": "post_AssignLockRoute",
         "parameters": [
           {
@@ -4374,7 +4374,7 @@
         },
         "responses": {
           "200": {
-            "description": "Lock assigned (or already assigned).",
+            "description": "Lock assigned; `event.data.replacedLockId` names the camera's previous lock when this replaced one.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4414,7 +4414,7 @@
             }
           },
           "422": {
-            "description": "The camera is deleted, or it already has 10 locks assigned.",
+            "description": "The camera is deleted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8946,7 +8946,7 @@
           "lockId": {
             "type": "integer",
             "exclusiveMinimum": 0,
-            "description": "Numeric id of the lock whose open button the camera's view shows"
+            "description": "Numeric id of the lock whose open button the camera's view shows; it replaces the camera's current lock"
           }
         },
         "required": [
@@ -12211,13 +12211,13 @@
           "lowLatency": {
             "type": "boolean"
           },
-          "lockIds": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "exclusiveMinimum": 0
-            },
-            "description": "Numeric ids of the locks assigned to the camera; the app shows each lock's open button on the camera's view"
+          "lockId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "description": "Numeric id of the lock assigned to the camera, whose open button the app shows on the camera's view; null when none"
           },
           "webrtc": {
             "type": "object",
@@ -12320,7 +12320,7 @@
           "accessGrants",
           "recordingEnabled",
           "retentionDays",
-          "lockIds",
+          "lockId",
           "createdAt",
           "updatedAt"
         ]
@@ -15275,6 +15275,10 @@
             "type": "string"
           },
           "lockId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "replacedLockId": {
             "type": "integer",
             "exclusiveMinimum": 0
           },
