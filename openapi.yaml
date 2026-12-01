@@ -10353,7 +10353,7 @@
               "password": {
                 "type": "string",
                 "maxLength": 128,
-                "description": "ONVIF password. Write-only: no answer ever returns it."
+                "description": "ONVIF password. Write-only for this API: no answer of it returns the password (only the control plane's admin credentials reveal does)."
               }
             },
             "description": "Optional ONVIF access of the camera. Without it the VMS box uses no ONVIF for the camera and asks it for no keyframe on demand."
@@ -14342,7 +14342,7 @@
               "password": {
                 "type": "string",
                 "maxLength": 128,
-                "description": "ONVIF password. Write-only: no answer ever returns it."
+                "description": "ONVIF password. Write-only for this API: no answer of it returns the password (only the control plane's admin credentials reveal does)."
               }
             },
             "description": "Optional ONVIF access of the camera. Without it the VMS box uses no ONVIF for the camera and asks it for no keyframe on demand."
@@ -16946,7 +16946,7 @@
               "password": {
                 "type": "string",
                 "maxLength": 128,
-                "description": "ONVIF password. Write-only: no answer ever returns it."
+                "description": "ONVIF password. Write-only for this API: no answer of it returns the password (only the control plane's admin credentials reveal does)."
               }
             },
             "description": "ONVIF access to set or change (merged field by field onto the stored one); `null` removes it, so the VMS box stops using ONVIF for that camera."

@@ -1,5 +1,5 @@
 {
-  "version": "b64ac1b2",
+  "version": "ee8d290b",
   "schemaDraft": "https://json-schema.org/draft/2020-12/schema",
   "commands": {
     "AddAccessibleLock": {
@@ -973,7 +973,7 @@
               "maxLength": 128
             },
             "password": {
-              "description": "ONVIF password. Write-only: no answer ever returns it.",
+              "description": "ONVIF password. Write-only for this API: no answer of it returns the password (only the control plane's admin credentials reveal does).",
               "type": "string",
               "maxLength": 128
             }
@@ -1498,7 +1498,7 @@
                   "maxLength": 128
                 },
                 "password": {
-                  "description": "ONVIF password. Write-only: no answer ever returns it.",
+                  "description": "ONVIF password. Write-only for this API: no answer of it returns the password (only the control plane's admin credentials reveal does).",
                   "type": "string",
                   "maxLength": 128
                 }
