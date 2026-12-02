@@ -1,5 +1,5 @@
 {
-  "version": "42146d6d",
+  "version": "338267b6",
   "schemaDraft": "https://json-schema.org/draft/2020-12/schema",
   "commands": {
     "AddAccessibleLock": {
@@ -953,10 +953,6 @@
           "description": "RTSP authentication password",
           "type": "string"
         },
-        "httpSnapshotUrl": {
-          "description": "Optional HTTP JPEG/PNG snapshot endpoint",
-          "type": "string"
-        },
         "onvif": {
           "type": "object",
           "properties": {
@@ -1474,9 +1470,6 @@
           "type": "string"
         },
         "password": {
-          "type": "string"
-        },
-        "httpSnapshotUrl": {
           "type": "string"
         },
         "onvif": {

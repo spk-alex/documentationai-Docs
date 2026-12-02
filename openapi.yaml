@@ -10331,10 +10331,6 @@
             "type": "string",
             "description": "RTSP authentication password"
           },
-          "httpSnapshotUrl": {
-            "type": "string",
-            "description": "Optional HTTP JPEG/PNG snapshot endpoint"
-          },
           "onvif": {
             "type": "object",
             "properties": {
@@ -11886,9 +11882,6 @@
                 "hlsExpiresAt": {
                   "type": "number"
                 },
-                "httpSnapshotUrl": {
-                  "type": "string"
-                },
                 "signedPreviewUrl": {
                   "type": "string"
                 },
@@ -12138,9 +12131,6 @@
           },
           "hlsExpiresAt": {
             "type": "number"
-          },
-          "httpSnapshotUrl": {
-            "type": "string"
           },
           "signedPreviewUrl": {
             "type": "string"
@@ -14319,10 +14309,6 @@
           "password": {
             "type": "string",
             "description": "RTSP authentication password"
-          },
-          "httpSnapshotUrl": {
-            "type": "string",
-            "description": "Optional HTTP JPEG/PNG snapshot endpoint"
           },
           "onvif": {
             "type": "object",
@@ -16920,9 +16906,6 @@
             "type": "string"
           },
           "password": {
-            "type": "string"
-          },
-          "httpSnapshotUrl": {
             "type": "string"
           },
           "onvif": {
