@@ -1686,7 +1686,7 @@
     "/hubs/{id}/ClaimHub": {
       "post": {
         "summary": "Claim hub",
-        "description": "Claims a provisioned hub and binds it to Organization and Site",
+        "description": "Claims a provisioned or suspended hub and binds it to Organization and Site. Safe to repeat: a hub already claimed into the same organization and site answers 200 with `event: null`, whatever the userId.",
         "operationId": "post_ClaimHubRoute",
         "parameters": [
           {
@@ -1711,7 +1711,7 @@
         },
         "responses": {
           "200": {
-            "description": "Hub claimed successfully",
+            "description": "Hub claimed, or already claimed into this organization and site: then `event` is null and nothing changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1726,11 +1726,11 @@
             }
           },
           "400": {
-            "description": "Invalid request — hub not provisioned or already claimed.",
+            "description": "Invalid request, or the hub is not Provisioned or Suspended (claimed into another site, decommissioned): `errors[0].message` names its current status.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommandError"
+                  "$ref": "#/components/schemas/RequestError"
                 }
               }
             }
@@ -1913,7 +1913,7 @@
     "/hubs/{id}/ReClaimHub": {
       "post": {
         "summary": "Re-claim hub",
-        "description": "Re-claims a hub to a different Organization and Site",
+        "description": "Re-claims a hub to a different Organization and Site. Safe to repeat: a re-claim to the organization and site the hub is already in answers 200 with `event: null`.",
         "operationId": "post_ReClaimHubRoute",
         "parameters": [
           {
@@ -1938,7 +1938,7 @@
         },
         "responses": {
           "200": {
-            "description": "Hub re-claimed successfully",
+            "description": "Hub re-claimed, or already in this organization and site: then `event` is null and nothing changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1948,11 +1948,11 @@
             }
           },
           "400": {
-            "description": "Invalid request — hub not claimed or business rule violated.",
+            "description": "Invalid request, or the hub is not Claimed: `errors[0].message` names its current status.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CommandError"
+                  "$ref": "#/components/schemas/RequestError"
                 }
               }
             }
