@@ -1,5 +1,5 @@
 {
-  "version": "17f930b7",
+  "version": "fe1ae424",
   "schemaDraft": "https://json-schema.org/draft/2020-12/schema",
   "commands": {
     "AddAccessibleLock": {
