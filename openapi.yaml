@@ -7179,7 +7179,7 @@
     "/users/by-email": {
       "get": {
         "summary": "Find (or create) user by email address",
-        "description": "Looks up a user by email address. By default, if the user does not exist, creates them in both D1 (read model) and UserAggregate (event sourcing). This endpoint is idempotent — safe to call multiple times for the same email. Pass `searchOnly=true` to look up ONLY: a miss then answers 404 and nothing is created.",
+        "description": "Looks up a user by email address. By default, if the user does not exist, creates them in both D1 (read model) and UserAggregate (event sourcing). This endpoint is idempotent — safe to call multiple times for the same email. Pass `searchOnly=true` to look up ONLY: a miss then answers 404 and nothing is created. Requires an API key (`X-API-Key`).",
         "operationId": "get_GetUserByEmailRoute",
         "parameters": [
           {
@@ -7243,6 +7243,26 @@
               }
             }
           },
+          "401": {
+            "description": "No credentials. A request without an API key never creates a user; where the environment still answers such a caller, only a `searchOnly=true` lookup is answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is a signed-in user: this route takes an API key only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          },
           "404": {
             "description": "No user has this email (only possible with searchOnly=true)",
             "content": {
@@ -7293,7 +7313,7 @@
     "/users/by-phone": {
       "get": {
         "summary": "Find (or create) user by phone number",
-        "description": "Looks up a user by their phone number in D1. By default, if none matches, creates the user in both D1 (read model) and the UserAggregate (event sourcing) — the same find-or-create behaviour as /users/by-email — storing the phone number on the new D1 row. A user can have a phone number, an email, or both: pass `email` to also record one. Idempotent. Pass `searchOnly=true` to look up ONLY: a miss then answers 404 and nothing is created.",
+        "description": "Looks up a user by their phone number in D1. By default, if none matches, creates the user in both D1 (read model) and the UserAggregate (event sourcing) — the same find-or-create behaviour as /users/by-email — storing the phone number on the new D1 row. A user can have a phone number, an email, or both: pass `email` to also record one. Idempotent. Pass `searchOnly=true` to look up ONLY: a miss then answers 404 and nothing is created. Requires an API key (`X-API-Key`).",
         "operationId": "get_GetUserByPhoneRoute",
         "parameters": [
           {
@@ -7354,6 +7374,26 @@
           },
           "400": {
             "description": "Malformed query parameter — a phoneNumber that is not a valid international number, or a searchOnly other than true/false",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credentials. A request without an API key never creates a user; where the environment still answers such a caller, only a `searchOnly=true` lookup is answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is a signed-in user: this route takes an API key only",
             "content": {
               "application/json": {
                 "schema": {
