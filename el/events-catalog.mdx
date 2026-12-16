@@ -225,9 +225,9 @@ An unlock command was delivered to the lock.
 | `requestId` | `string` | όχι |  |
 | `messageId` | `string` | όχι |  |
 | `requestedAt` | `number` | όχι |  |
-| `openedByUserId` | `string \| null` | όχι | The user the lock let in; set only on opens made by licence-plate recognition |
+| `openedByUserId` | `string \| null` | όχι | The user the lock let in; set on opens made by licence-plate recognition and on every OpenLock a user sends with their own sign-in |
 | `lprCameraId` | `string \| null` | όχι | The LPR camera whose recognition triggered this open; set only on opens made by licence-plate recognition, together with openedByGrant. Identify an LPR open by this field, never by reason, which any OpenLock caller can set |
-| `openedByGrant` | `"owner" \| "key" \| "accessible_lock" \| "accessible_device" \| null` | όχι | Which grant admitted the opener: owner, key, accessible_lock or accessible_device |
+| `openedByGrant` | `"owner" \| "key" \| "accessible_lock" \| "accessible_device" \| "residency" \| null` | όχι | Which grant admitted the opener: owner, key, residency, accessible_lock or accessible_device |
 
 ### LockOpenConfirmed
 

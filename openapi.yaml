@@ -2450,7 +2450,7 @@
     "/locks/{id}/OpenLock": {
       "post": {
         "summary": "Open lock",
-        "description": "Sends unlock command to device via AWS IoT Shadow. Returns 502 if shadow update fails.",
+        "description": "Sends unlock command to device via AWS IoT Shadow. Returns 502 if shadow update fails. With a user sign-in, the owner, a key holder, a resident of the lock or a user who holds the lock in their accessible-locks list may open it; the event records who opened and on which grant.",
         "operationId": "post_OpenLockRoute",
         "parameters": [
           {
@@ -2489,13 +2489,23 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - insufficient permissions"
+            "description": "Forbidden - with a user sign-in, the caller is not the lock's owner, a key holder, a resident of the lock, or a user who holds the lock in their accessible-locks list"
           },
           "404": {
             "description": "Lock not found"
           },
           "502": {
             "description": "Failed to update device shadow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ACCESSIBLE_LOCKS_UNAVAILABLE - only the caller's accessible-locks list could admit them and it could not be read; nothing was sent, try again",
             "content": {
               "application/json": {
                 "schema": {
@@ -5406,7 +5416,7 @@
     "/users/{id}/AddAccessibleLock": {
       "post": {
         "summary": "Grant lock access to user",
-        "description": "Grants a user access to a lock with specified access level (OWNER, ADMIN, USER, GUEST).",
+        "description": "Organization (API key) only, and only for a lock of the caller's organization. Grants a user access to a lock with specified access level (OWNER, ADMIN, USER, GUEST); an active entry lets the user open that lock with their own sign-in.",
         "operationId": "post_AddAccessibleLockRoute",
         "parameters": [
           {
@@ -5450,8 +5460,28 @@
               }
             }
           },
+          "403": {
+            "description": "ACCESSIBLE_LOCK_ORGANIZATION_ONLY - sent with a user sign-in; only an organization (API key) can add a lock to a user's accessible locks. ACCESSIBLE_LOCK_NOT_IN_ORGANIZATION - the lock is not one of the caller's organization's locks (another organization's, none, or no such lock)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorWithMessage"
+                }
+              }
+            }
+          },
           "404": {
             "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorWithMessage"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "LOCK_ORGANIZATION_UNAVAILABLE - the lock's organization could not be read; nothing was added, try again",
             "content": {
               "application/json": {
                 "schema": {
@@ -13476,6 +13506,7 @@
               "key",
               "accessible_lock",
               "accessible_device",
+              "residency",
               null
             ]
           }
