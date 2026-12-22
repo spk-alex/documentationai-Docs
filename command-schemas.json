@@ -1,5 +1,5 @@
 {
-  "version": "b197183e",
+  "version": "ce61161d",
   "schemaDraft": "https://json-schema.org/draft/2020-12/schema",
   "commands": {
     "AddAccessibleLock": {
@@ -156,6 +156,10 @@
         "orgId": {
           "description": "Super-admin API keys only: the org the key is issued for (defaults to the caller's org). Ignored for every other caller: a partner key always issues for its own org, a user for themself.",
           "type": "string"
+        },
+        "family": {
+          "description": "true asks for a family key (Apple only): the server generates its 10 shareable IDs",
+          "type": "boolean"
         }
       },
       "required": [

@@ -32,6 +32,72 @@
     }
   ],
   "paths": {
+    "/users/{id}/wallet/family-passes/{familyPassId}": {
+      "get": {
+        "summary": "Get a family wallet key's family pass",
+        "description": "The Apple family pass of one of the user's family wallet keys, with its 10 shareable IDs. Readable by the user themself, a partner of the org that issued the family key and a super-admin key.",
+        "operationId": "get_GetUserFamilyPassRoute",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "User ID"
+            },
+            "required": true,
+            "description": "User ID",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The family wallet key's Apple family pass record ID"
+            },
+            "required": true,
+            "description": "The family wallet key's Apple family pass record ID",
+            "name": "familyPassId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The family pass record: its family key, issuing org and 10 shareable IDs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppleFamilyPassResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such user (Ceves error body), or FAMILY_PASS_NOT_FOUND: the caller sees no family key of the user with that family pass ID, or the wallet service holds no such record for it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetUserFamilyPassError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "WALLET_UNAVAILABLE: the Apple wallet service is not bound or unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "User",
+          "Query",
+          "Wallet"
+        ]
+      }
+    },
     "/rtsp-cameras/{id}/recordings/coverage": {
       "get": {
         "summary": "How many days of recordings this camera actually has in storage",
@@ -5676,7 +5742,7 @@
         },
         "responses": {
           "200": {
-            "description": "Wallet key prepared successfully. Response includes the server-generated keyId.",
+            "description": "Wallet key prepared successfully. Response includes the server-generated keyId; a family key adds familyPassId and its 10 shareableIds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5687,13 +5753,14 @@
                   "aggregateId": "550e8400-e29b-41d4-a716-446655440000",
                   "version": 2,
                   "keyId": "00000000-0000-0000-0000-000000000000",
-                  "walletType": "APPLE"
+                  "walletType": "APPLE",
+                  "orgId": null
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request or wallet already provisioned",
+            "description": "Invalid request; wallet already provisioned; \"Family wallet keys are Apple only\" (a family key asked for GOOGLE); \"Family wallet key already provisioned\" (the org already holds a family key for the user)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5704,6 +5771,26 @@
           },
           "404": {
             "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorWithMessage"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "FAMILY_PASS_CONFLICT: the family pass record of this user and org holds another user or org; WALLET_ERASED: the wallet of the user (the user, or one of their wallet keys) was erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorWithMessage"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "WALLET_UNAVAILABLE: the Apple wallet service is not bound or unreachable; retry after the Retry-After seconds",
             "content": {
               "application/json": {
                 "schema": {
@@ -8850,6 +8937,10 @@
           "orgId": {
             "type": "string",
             "description": "Super-admin API keys only: the org the key is issued for (defaults to the caller's org). Ignored for every other caller: a partner key always issues for its own org, a user for themself."
+          },
+          "family": {
+            "type": "boolean",
+            "description": "true asks for a family key (Apple only): the server generates its 10 shareable IDs"
           }
         },
         "required": [
@@ -8907,6 +8998,17 @@
               "null"
             ],
             "description": "The org the key was issued for; null for a key a user created"
+          },
+          "familyPassId": {
+            "type": "string",
+            "description": "Family key only (AA-480): the id of its Apple family pass record; absent on a normal key"
+          },
+          "shareableIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Family key only (AA-480): its 10 shareable IDs (UUIDs); absent on a normal key"
           }
         },
         "required": [
@@ -8942,6 +9044,49 @@
         "required": [
           "deviceId",
           "enabled"
+        ]
+      },
+      "AppleFamilyPassResponse": {
+        "type": "object",
+        "properties": {
+          "familyPassId": {
+            "type": "string",
+            "description": "Apple family pass record ID"
+          },
+          "userId": {
+            "type": "string",
+            "description": "The holder of the family key"
+          },
+          "orgId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The org that issued the family key; null for a key a B2C user created"
+          },
+          "keyId": {
+            "type": "string",
+            "description": "The family wallet key the record belongs to"
+          },
+          "shareableIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The family key's 10 shareable IDs (UUIDs), in the order they were handed out"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the record was created (ISO 8601)"
+          }
+        },
+        "required": [
+          "familyPassId",
+          "userId",
+          "orgId",
+          "keyId",
+          "shareableIds",
+          "createdAt"
         ]
       },
       "AssignCameraRequest": {
@@ -12435,6 +12580,16 @@
           "created_at"
         ]
       },
+      "GetUserFamilyPassError": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/NotFoundError"
+          },
+          {
+            "$ref": "#/components/schemas/SimpleError"
+          }
+        ]
+      },
       "GetUserKeysResponse": {
         "type": "object",
         "properties": {
@@ -12497,6 +12652,10 @@
                     "null"
                   ],
                   "description": "Issuing org; null for a key a user created or one issued before orgs were recorded"
+                },
+                "familyPassId": {
+                  "type": "string",
+                  "description": "Family key only (AA-480): the id of its Apple family pass record; absent on a normal key"
                 }
               },
               "required": [
@@ -12542,6 +12701,10 @@
                   "null"
                 ],
                 "description": "Issuing org; null for a key a user created or one issued before orgs were recorded"
+              },
+              "familyPassId": {
+                "type": "string",
+                "description": "Family key only (AA-480): the id of its Apple family pass record; absent on a normal key"
               }
             },
             "required": [
@@ -12667,6 +12830,10 @@
                   "null"
                 ],
                 "description": "Issuing org; null for a key a user created or one issued before orgs were recorded"
+              },
+              "familyPassId": {
+                "type": "string",
+                "description": "Family key only (AA-480): the id of its Apple family pass record; absent on a normal key"
               }
             },
             "required": [
@@ -12713,6 +12880,10 @@
                     "null"
                   ],
                   "description": "Issuing org; null for a key a user created or one issued before orgs were recorded"
+                },
+                "familyPassId": {
+                  "type": "string",
+                  "description": "Family key only (AA-480): the id of its Apple family pass record; absent on a normal key"
                 }
               },
               "required": [
@@ -17693,6 +17864,12 @@
             "type": "string"
           },
           "orgId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "familyPassId": {
             "type": [
               "string",
               "null"
