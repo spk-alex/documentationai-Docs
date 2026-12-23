@@ -47,6 +47,9 @@ description: Πώς να λαμβάνετε events της SmartphoneKey μέσω
 | `LockIvrCallCompleted` | An IVR call to a resident about this lock ended (telephony-api). Delivered at least once — deduplicate on `callId` |
 | `KeySourceGranted` | An integration source now also needs a key that was already on the lock; nothing was written to the device |
 | `KeySourceReleased` | An integration source no longer needs a key that stays on the lock for another source or a manual grant |
+| `LockMonitoredSet` ¹ | SmartphoneKey operations flagged the lock for close monitoring, or cleared the flag |
+
+> ¹ **Δεν παραδίδεται σε webhooks.** Μπορεί να οριστεί σε μια συνδρομή, αλλά δεν δημοσιεύεται ποτέ στο EventBridge — εγγραφείτε στο `Shadow Update` για να παρακολουθείτε την κατάσταση shadow μιας συσκευής.
 
 ### Temporary key events (`spk.api`)
 

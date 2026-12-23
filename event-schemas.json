@@ -1,5 +1,5 @@
 {
-  "version": "744ef2f2",
+  "version": "9683c8ac",
   "schemaDraft": "https://json-schema.org/draft/2020-12/schema",
   "events": {
     "AlarmTriggered": {
@@ -441,6 +441,31 @@
         "timestamp",
         "keyUuid",
         "sourceId"
+      ],
+      "additionalProperties": false
+    },
+    "LockMonitoredSet": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "lockId": {
+          "type": "number"
+        },
+        "uuid": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "monitored": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "lockId",
+        "uuid",
+        "timestamp",
+        "monitored"
       ],
       "additionalProperties": false
     },

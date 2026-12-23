@@ -366,6 +366,27 @@ An integration source no longer needs a key that stays on the lock for another s
 | `keyUuid` | `string` | ναι | UUID of the key |
 | `sourceId` | `string` | ναι | The integration source that released the key |
 
+### LockMonitoredSet
+
+| | |
+|--|--|
+| **Source** | `spk.api` |
+| **detail-type** | `LockMonitoredSet` |
+| **aggregateType** | `LockAggregate` |
+
+SmartphoneKey operations flagged the lock for close monitoring, or cleared the flag.
+
+> **Δεν παραδίδεται σε webhooks.** Μπορεί να οριστεί σε μια συνδρομή, αλλά δεν δημοσιεύεται ποτέ στο EventBridge — εγγραφείτε στο `Shadow Update` για να παρακολουθείτε την κατάσταση shadow μιας συσκευής.
+
+**Πεδία payload (`detail.data`):**
+
+| Πεδίο | Τύπος | Υποχρεωτικό | Περιγραφή |
+|---|---|---|---|
+| `lockId` | `number` | ναι | Numeric lock ID |
+| `uuid` | `string` | ναι | Lock UUID |
+| `timestamp` | `string` | ναι | ISO-8601 time of the domain event |
+| `monitored` | `boolean` | ναι | True when the lock is now monitored, false when the flag was cleared |
+
 ---
 
 ## Temporary key events

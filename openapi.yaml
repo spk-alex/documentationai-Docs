@@ -8485,6 +8485,12 @@
         "in": "header",
         "name": "X-API-Key",
         "description": "API key for B2B organization access. Provided during organization onboarding."
+      },
+      "SuperApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "An organization API key with the super flag. Accepted alone where an operation names it."
       }
     },
     "parameters": {},

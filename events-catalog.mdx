@@ -366,6 +366,27 @@ An integration source no longer needs a key that stays on the lock for another s
 | `keyUuid` | `string` | yes | UUID of the key |
 | `sourceId` | `string` | yes | The integration source that released the key |
 
+### LockMonitoredSet
+
+| | |
+|--|--|
+| **Source** | `spk.api` |
+| **detail-type** | `LockMonitoredSet` |
+| **aggregateType** | `LockAggregate` |
+
+SmartphoneKey operations flagged the lock for close monitoring, or cleared the flag.
+
+> **Not delivered to webhooks.** It can be named in a subscription, but it is never published to EventBridge — subscribe to `Shadow Update` to track device shadow state.
+
+**Payload fields (`detail.data`):**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `lockId` | `number` | yes | Numeric lock ID |
+| `uuid` | `string` | yes | Lock UUID |
+| `timestamp` | `string` | yes | ISO-8601 time of the domain event |
+| `monitored` | `boolean` | yes | True when the lock is now monitored, false when the flag was cleared |
+
 ---
 
 ## Temporary key events
