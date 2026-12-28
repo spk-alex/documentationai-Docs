@@ -1,5 +1,5 @@
 {
-  "version": "74075a33",
+  "version": "6c0a5343",
   "schemaDraft": "https://json-schema.org/draft/2020-12/schema",
   "events": {
     "AlarmTriggered": {
