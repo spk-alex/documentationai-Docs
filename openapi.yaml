@@ -35,7 +35,7 @@
     "/users/{id}/wallet/family-passes/{familyPassId}": {
       "get": {
         "summary": "Get a family wallet key's family pass",
-        "description": "The Apple family pass of one of the user's family wallet keys, with its 10 shareable IDs. Readable by the user themself, a partner of the org that issued the family key and a super-admin key.",
+        "description": "The Apple family pass of one of the user's family wallet keys, with its 10 shareable IDs and its shares: who the holder shared the pass with, whether each guest added it, and which shareable ID is on their pass. Readable by the user themself, a partner of the org that issued the family key and a super-admin key.",
         "operationId": "get_GetUserFamilyPassRoute",
         "parameters": [
           {
@@ -61,7 +61,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The family pass record: its family key, issuing org and 10 shareable IDs",
+            "description": "The family pass record: its family key, issuing org, 10 shareable IDs and everyone the pass was shared with (name, status, when shared and added, the shareable ID on their pass), ordered by when it was shared",
             "content": {
               "application/json": {
                 "schema": {
@@ -7651,9 +7651,21 @@
     },
     "/locks/{id}/create-temp-key": {
       "post": {
-        "summary": "Create temporary web access key",
-        "description": "Creates a temporary web key for time-limited, shareable lock access. B2C requires lock owner, B2B requires org match.",
         "operationId": "post_CreateTempKeyRoute",
+        "summary": "Create temporary web access key",
+        "description": "Creates a temporary web key for time-limited, shareable lock access. B2C requires lock owner, B2B requires org match. validFrom must be before validUntil, and a user-whitelist key names at least one user. Repeating a create with the same tempKeyUuid is safe.",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "parameters": [
           {
             "schema": {
@@ -7668,6 +7680,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -7688,86 +7701,73 @@
             }
           },
           "400": {
-            "description": "Invalid request",
+            "description": "The request does not match this document (errors names the fields), or the key is not one this lock can act on, or the change is not possible",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorWithMessage"
+                  "$ref": "#/components/schemas/BadCommand"
                 }
               }
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The credentials are missing or refused",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorWithMessage"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Lock",
-          "TempKey"
-        ]
-      }
-    },
-    "/locks/{id}/update-temp-key": {
-      "post": {
-        "summary": "Update temporary web access key",
-        "description": "Updates a temporary web key. Can modify dates, max uses, whitelist, and access mode. B2C requires lock owner, B2B requires org match.",
-        "operationId": "post_UpdateTempKeyRoute",
-        "parameters": [
-          {
-            "schema": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "description": "Lock ID (numeric)"
-            },
-            "required": true,
-            "description": "Lock ID (numeric)",
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTempKeyRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Temporary key updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdateTempKeyResponse"
+                  "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid request",
+          "403": {
+            "description": "The caller may not act on one of the locks, or may not use this key",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorWithMessage"
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
           },
           "404": {
-            "description": "Temporary key not found",
+            "description": "One of the locks does not exist",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorWithMessage"
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "example": {
+                  "success": false,
+                  "errors": [
+                    {
+                      "code": 500,
+                      "message": "Internal server error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The caller could not be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
@@ -7781,9 +7781,21 @@
     },
     "/locks/{id}/delete-temp-key": {
       "post": {
+        "operationId": "post_DeleteTempKeyRoute",
         "summary": "Delete temporary web access key",
         "description": "Deletes a temporary web key. B2C requires lock owner, B2B requires org match.",
-        "operationId": "post_DeleteTempKeyRoute",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "parameters": [
           {
             "schema": {
@@ -7798,6 +7810,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -7818,21 +7831,73 @@
             }
           },
           "400": {
-            "description": "Invalid request",
+            "description": "The request does not match this document (errors names the fields), or the key is not one this lock can act on, or the change is not possible",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorWithMessage"
+                  "$ref": "#/components/schemas/BadCommand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credentials are missing or refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not act on one of the locks, or may not use this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
           },
           "404": {
-            "description": "Temporary key not found",
+            "description": "The lock does not exist (error), or the key does not (errors)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorWithMessage"
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "example": {
+                  "success": false,
+                  "errors": [
+                    {
+                      "code": 500,
+                      "message": "Internal server error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The caller could not be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
@@ -7846,9 +7911,21 @@
     },
     "/locks/{id}/temp-keys": {
       "get": {
+        "operationId": "get_ListTempKeysRoute",
         "summary": "List temporary keys for lock",
         "description": "Returns all temporary keys for the lock with computed status (valid, expired, used-up, not-yet-valid).",
-        "operationId": "get_ListTempKeysRoute",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "parameters": [
           {
             "schema": {
@@ -7873,12 +7950,68 @@
               }
             }
           },
-          "404": {
-            "description": "Lock not found",
+          "400": {
+            "description": "The request does not match this document; errors names the fields",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorWithMessage"
+                  "$ref": "#/components/schemas/InvalidRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credentials are missing or refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not act on one of the locks, or may not use this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "One of the locks does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Internal server error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The caller could not be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
@@ -7890,15 +8023,168 @@
         ]
       }
     },
-    "/temp-keys/{uuid}": {
-      "get": {
-        "summary": "Render temp key web page",
-        "description": "Returns the HTML guest page for a temporary access key (1..N doors). Validates the key status (revocation, expiration, usage limits, user authorization) and renders the appropriate UI. Public keys are accessible without authentication; user-whitelist keys require a valid JWT.",
-        "operationId": "get_GetTempKeyRoute",
+    "/locks/{id}/update-temp-key": {
+      "post": {
+        "operationId": "post_UpdateTempKeyRoute",
+        "summary": "Update temporary web access key",
+        "description": "Updates a temporary web key. Can modify dates, max uses, whitelist, and access mode; names at least one of them. B2C requires lock owner, B2B requires org match. validFrom must be before validUntil, and allowedUserIds may not be empty beside accessMode user-whitelist.",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "description": "Lock ID (numeric)"
+            },
+            "required": true,
+            "description": "Lock ID (numeric)",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTempKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Temporary key updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateTempKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not match this document (errors names the fields), or the key is not one this lock can act on, or the change is not possible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadCommand"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credentials are missing or refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not act on one of the locks, or may not use this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The lock does not exist (error), or the key does not (errors)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The key expired and was retired, or was revoked meanwhile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "example": {
+                  "success": false,
+                  "errors": [
+                    {
+                      "code": 500,
+                      "message": "Internal server error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The caller could not be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Lock",
+          "TempKey"
+        ]
+      }
+    },
+    "/collective-temp-keys/{uuid}": {
+      "delete": {
+        "operationId": "delete_DeleteCollectiveTempKeyRoute",
+        "summary": "Revoke a collective / shared access key",
+        "description": "Deletes a shared credential and all of its doors. The caller must be authenticated AND authorized for every lock the key touches (same check as create).",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "parameters": [
           {
             "schema": {
               "type": "string",
+              "format": "uuid",
               "description": "Temporary key UUID"
             },
             "required": true,
@@ -7909,21 +8195,54 @@
         ],
         "responses": {
           "200": {
-            "description": "Temporary key page rendered successfully",
+            "description": "Collective access key deleted. If a concurrent actor deleted the key between this request’s lookup and its delete, the response carries alreadyRevoked: true — the end-state (key gone) holds either way.",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/RevokeKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not match this document; errors names the fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credentials are missing or refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not act on one of the locks, or may not use this key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
           },
           "404": {
-            "description": "Temporary key not found",
+            "description": "No such key, or it was revoked; or the key has no such door, or one of its locks is gone",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
@@ -7931,9 +8250,22 @@
           "500": {
             "description": "Internal server error",
             "content": {
-              "text/html": {
+              "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Internal server error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The caller could not be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
@@ -7941,41 +8273,76 @@
         },
         "tags": [
           "TempKey",
-          "Web"
+          "Collective"
         ]
-      },
+      }
+    },
+    "/temp-keys/{uuid}": {
       "delete": {
+        "operationId": "delete_DeleteUnifiedTempKeyRoute",
         "summary": "Revoke a collective / shared access key",
         "description": "Deletes a shared credential and all of its doors. The caller must be authenticated AND authorized for every lock the key touches (same check as create).",
-        "operationId": "delete_DeleteUnifiedTempKeyRoute",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "parameters": [
           {
             "schema": {
               "type": "string",
-              "description": "Collective temporary key UUID"
+              "format": "uuid",
+              "description": "Temporary key UUID"
             },
             "required": true,
-            "description": "Collective temporary key UUID",
+            "description": "Temporary key UUID",
             "name": "uuid",
             "in": "path"
           }
         ],
         "responses": {
           "200": {
-            "description": "Collective access key deleted. If a concurrent actor deleted the key between this request’s lookup and its delete, the response carries alreadyRevoked: true — the end-state (key gone) holds either way."
+            "description": "Collective access key deleted. If a concurrent actor deleted the key between this request’s lookup and its delete, the response carries alreadyRevoked: true — the end-state (key gone) holds either way.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not match this document; errors names the fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequest"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The credentials are missing or refused",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
                 }
               }
             }
           },
           "403": {
-            "description": "Not authorized for one of the key’s locks",
+            "description": "The caller may not act on one of the locks, or may not use this key",
             "content": {
               "application/json": {
                 "schema": {
@@ -7985,7 +8352,7 @@
             }
           },
           "404": {
-            "description": "Not found",
+            "description": "No such key, or it was revoked; or the key has no such door, or one of its locks is gone",
             "content": {
               "application/json": {
                 "schema": {
@@ -7996,6 +8363,19 @@
           },
           "500": {
             "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Internal server error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The caller could not be checked right now",
             "content": {
               "application/json": {
                 "schema": {
@@ -8011,22 +8391,36 @@
         ]
       },
       "patch": {
-        "summary": "Change a temporary access key",
-        "description": "Changes any of the key's validity window, use limit, access mode and whitelist, and guest instructions. Its doors never change. The change is judged against the key as it stands, as a whole. The caller must be authorized for every lock of the key. A revoked key is not found (404); one expired and retired cannot be changed (409).",
         "operationId": "patch_UpdateUnifiedTempKeyRoute",
+        "summary": "Change a temporary access key",
+        "description": "Changes any of the key's validity window, use limit, access mode and whitelist, and guest instructions; the body names at least one of them. Its doors never change. The change is judged against the key as it stands, as a whole. The caller must be authorized for every lock of the key. A revoked key is not found (404); one expired and retired cannot be changed (409).",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "parameters": [
           {
             "schema": {
               "type": "string",
-              "description": "Collective temporary key UUID"
+              "format": "uuid",
+              "description": "Temporary key UUID"
             },
             "required": true,
-            "description": "Collective temporary key UUID",
+            "description": "Temporary key UUID",
             "name": "uuid",
             "in": "path"
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -8047,27 +8441,30 @@
             }
           },
           "400": {
-            "description": "Nothing to change, or the change would leave the key incoherent",
+            "description": "The request does not match this document (errors names the fields), or what it asks for is not possible (error says why)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SimpleError"
+                  "$ref": "#/components/schemas/BadRequest"
                 }
               }
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "The credentials are missing or refused",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
                 }
               }
             }
           },
           "403": {
-            "description": "Not authorized for one of the key’s locks",
+            "description": "The caller may not act on one of the locks, or may not use this key",
             "content": {
               "application/json": {
                 "schema": {
@@ -8077,7 +8474,7 @@
             }
           },
           "404": {
-            "description": "Not found",
+            "description": "No such key, or it was revoked; or the key has no such door, or one of its locks is gone",
             "content": {
               "application/json": {
                 "schema": {
@@ -8102,6 +8499,19 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Internal server error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The caller could not be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
@@ -8112,134 +8522,25 @@
         ]
       }
     },
-    "/collective-temp-keys/{uuid}": {
-      "get": {
-        "summary": "Render the collective access page",
-        "description": "Returns the HTML guest page for a shared/collective access key. Shows all included doors, their access methods (key/code), validity and instructions.",
-        "operationId": "get_GetCollectiveTempKeyRoute",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "description": "Collective temporary key UUID"
-            },
-            "required": true,
-            "description": "Collective temporary key UUID",
-            "name": "uuid",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Collective access page",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "TempKey",
-          "Collective",
-          "Web"
-        ]
-      },
-      "delete": {
-        "summary": "Revoke a collective / shared access key",
-        "description": "Deletes a shared credential and all of its doors. The caller must be authenticated AND authorized for every lock the key touches (same check as create).",
-        "operationId": "delete_DeleteCollectiveTempKeyRoute",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "description": "Collective temporary key UUID"
-            },
-            "required": true,
-            "description": "Collective temporary key UUID",
-            "name": "uuid",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Collective access key deleted. If a concurrent actor deleted the key between this request’s lookup and its delete, the response carries alreadyRevoked: true — the end-state (key gone) holds either way."
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SimpleError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Not authorized for one of the key’s locks",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SimpleError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SimpleError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SimpleError"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "TempKey",
-          "Collective"
-        ]
-      }
-    },
     "/collective-temp-keys": {
       "post": {
-        "summary": "Create a collective / shared temporary access key",
-        "description": "Generates one shared guest credential spanning multiple doors. Each door is opened by slide-to-open ('key'), by the key's PIN at a connected entrance panel ('code'), or either ('both'). If any door is code/both, ONE PIN is minted for the whole key and returned here — this response is the only place it is ever returned in the clear. The caller must be authorized for every lock included.",
         "operationId": "post_CreateCollectiveTempKeyRoute",
+        "summary": "Create a collective / shared temporary access key",
+        "description": "Generates one shared guest credential spanning multiple doors. Each door is opened by slide-to-open ('key'), by the key's PIN at a connected entrance panel ('code'), or either ('both'). If any door is code/both, ONE PIN is minted for the whole key and returned here — this response is the only place it is ever returned in the clear. The caller must be authorized for every lock included. validFrom must be before validUntil. A user-whitelist key names at least one user and has no door opened by PIN.",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -8259,18 +8560,31 @@
               }
             }
           },
+          "400": {
+            "description": "The request does not match this document; errors names the fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequest"
+                }
+              }
+            }
+          },
           "401": {
-            "description": "Unauthorized",
+            "description": "The credentials are missing or refused",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
                 }
               }
             }
           },
           "403": {
-            "description": "Not authorized for one of the requested locks",
+            "description": "The caller may not act on one of the locks, or may not use this key",
             "content": {
               "application/json": {
                 "schema": {
@@ -8280,7 +8594,7 @@
             }
           },
           "404": {
-            "description": "One of the requested locks does not exist",
+            "description": "One of the locks does not exist",
             "content": {
               "application/json": {
                 "schema": {
@@ -8295,12 +8609,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Internal server error"
                 }
               }
             }
           },
           "503": {
-            "description": "A PIN was required but the PIN feature is unconfigured, or no free PIN could be allocated",
+            "description": "A PIN is needed and PIN access is off, unconfigured, or has no free PIN; or the caller could not be checked right now",
             "content": {
               "application/json": {
                 "schema": {
@@ -8318,9 +8635,21 @@
     },
     "/temp-keys": {
       "get": {
+        "operationId": "get_ListUnifiedTempKeysRoute",
         "summary": "List temporary access keys",
         "description": "Lists unified temp keys. With ?lockId= returns every key touching that lock (requires authorization for the lock); without a filter returns the keys created by the caller.",
-        "operationId": "get_ListUnifiedTempKeysRoute",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "parameters": [
           {
             "schema": {
@@ -8344,18 +8673,31 @@
               }
             }
           },
+          "400": {
+            "description": "The request does not match this document; errors names the fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequest"
+                }
+              }
+            }
+          },
           "401": {
-            "description": "Unauthorized",
+            "description": "The credentials are missing or refused",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
                 }
               }
             }
           },
           "403": {
-            "description": "Not authorized for the requested lock",
+            "description": "The caller may not act on one of the locks, or may not use this key",
             "content": {
               "application/json": {
                 "schema": {
@@ -8365,7 +8707,7 @@
             }
           },
           "404": {
-            "description": "Lock not found",
+            "description": "One of the locks does not exist",
             "content": {
               "application/json": {
                 "schema": {
@@ -8380,6 +8722,19 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Internal server error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The caller could not be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleError"
                 }
               }
             }
@@ -8390,10 +8745,23 @@
         ]
       },
       "post": {
-        "summary": "Create a collective / shared temporary access key",
-        "description": "Generates one shared guest credential spanning multiple doors. Each door is opened by slide-to-open ('key'), by the key's PIN at a connected entrance panel ('code'), or either ('both'). If any door is code/both, ONE PIN is minted for the whole key and returned here — this response is the only place it is ever returned in the clear. The caller must be authorized for every lock included.",
         "operationId": "post_CreateUnifiedTempKeyRoute",
+        "summary": "Create a collective / shared temporary access key",
+        "description": "Generates one shared guest credential spanning multiple doors. Each door is opened by slide-to-open ('key'), by the key's PIN at a connected entrance panel ('code'), or either ('both'). If any door is code/both, ONE PIN is minted for the whole key and returned here — this response is the only place it is ever returned in the clear. The caller must be authorized for every lock included. validFrom must be before validUntil. A user-whitelist key names at least one user and has no door opened by PIN.",
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "x-auth": [
+          "userToken",
+          "orgKey"
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -8413,18 +8781,31 @@
               }
             }
           },
+          "400": {
+            "description": "The request does not match this document; errors names the fields",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequest"
+                }
+              }
+            }
+          },
           "401": {
-            "description": "Unauthorized",
+            "description": "The credentials are missing or refused",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Authentication required"
                 }
               }
             }
           },
           "403": {
-            "description": "Not authorized for one of the requested locks",
+            "description": "The caller may not act on one of the locks, or may not use this key",
             "content": {
               "application/json": {
                 "schema": {
@@ -8434,7 +8815,7 @@
             }
           },
           "404": {
-            "description": "One of the requested locks does not exist",
+            "description": "One of the locks does not exist",
             "content": {
               "application/json": {
                 "schema": {
@@ -8449,12 +8830,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SimpleError"
+                },
+                "example": {
+                  "error": "Internal server error"
                 }
               }
             }
           },
           "503": {
-            "description": "A PIN was required but the PIN feature is unconfigured, or no free PIN could be allocated",
+            "description": "A PIN is needed and PIN access is off, unconfigured, or has no free PIN; or the caller could not be checked right now",
             "content": {
               "application/json": {
                 "schema": {
@@ -8495,6 +8879,21 @@
     },
     "parameters": {},
     "schemas": {
+      "AccessMethod": {
+        "type": "string",
+        "enum": [
+          "key",
+          "code",
+          "both"
+        ]
+      },
+      "AccessMode": {
+        "type": "string",
+        "enum": [
+          "public",
+          "user-whitelist"
+        ]
+      },
       "AccessibleLockAddedData": {
         "type": "object",
         "properties": {
@@ -9084,6 +9483,61 @@
           "createdAt": {
             "type": "string",
             "description": "When the record was created (ISO 8601)"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "shareId": {
+                  "type": "string",
+                  "description": "AccessGrid's id of the share"
+                },
+                "sharedWith": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The name the holder typed for the guest; null once blanked (the holder was erased)"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "active",
+                    "ended"
+                  ],
+                  "description": "pending until the guest adds the pass, active once added, ended when the holder stopped the share or the guest removed their copy"
+                },
+                "sharedAt": {
+                  "type": "string",
+                  "description": "When the holder shared the pass (ISO 8601)"
+                },
+                "addedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "When the guest added the pass (ISO 8601); null until added"
+                },
+                "shareableId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Which of the family key's shareable IDs is on the guest's pass; null until matched"
+                }
+              },
+              "required": [
+                "shareId",
+                "sharedWith",
+                "status",
+                "sharedAt",
+                "addedAt",
+                "shareableId"
+              ]
+            },
+            "description": "Everyone the family pass was shared with, ordered by when it was shared"
           }
         },
         "required": [
@@ -9092,7 +9546,8 @@
           "orgId",
           "keyId",
           "shareableIds",
-          "createdAt"
+          "createdAt",
+          "shares"
         ]
       },
       "AssignCameraRequest": {
@@ -9267,6 +9722,26 @@
           "aggregateId",
           "version",
           "event"
+        ]
+      },
+      "BadCommand": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/InvalidRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RequestError"
+          }
+        ]
+      },
+      "BadRequest": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/InvalidRequest"
+          },
+          {
+            "$ref": "#/components/schemas/SimpleError"
+          }
         ]
       },
       "BulkAddKeysRequest": {
@@ -10214,12 +10689,10 @@
         "type": "object",
         "properties": {
           "validFrom": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Moment"
           },
           "validUntil": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Moment"
           },
           "description": {
             "type": "string",
@@ -10231,11 +10704,15 @@
               "type": "object",
               "properties": {
                 "lockId": {
-                  "type": [
-                    "string",
-                    "null"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "integer"
+                    }
                   ],
-                  "minLength": 1,
                   "description": "Lock id the door opens (caller must be authorized for it)"
                 },
                 "label": {
@@ -10253,7 +10730,10 @@
                   "default": "key",
                   "description": "How a guest gets through this door: 'key' = slide-to-open on the guest page, 'code' = the key's PIN typed at a connected entrance panel, 'both' = either. Requesting 'code' or 'both' on ANY door mints ONE PIN for the whole key, returned once in the create response."
                 }
-              }
+              },
+              "required": [
+                "lockId"
+              ]
             },
             "minItems": 1,
             "maxItems": 50,
@@ -10271,7 +10751,8 @@
           "allowedUserIds": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "default": [],
             "description": "The users of a user-whitelist key"
@@ -10296,10 +10777,14 @@
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "uuid": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           },
           "url": {
             "type": "string",
@@ -10314,38 +10799,7 @@
           "doors": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "number"
-                },
-                "lockId": {
-                  "type": "string"
-                },
-                "lockUuid": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "accessMethod": {
-                  "type": "string",
-                  "enum": [
-                    "key",
-                    "code",
-                    "both"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "lockId",
-                "lockUuid",
-                "accessMethod"
-              ]
+              "$ref": "#/components/schemas/KeyDoor"
             }
           },
           "pin": {
@@ -10616,29 +11070,25 @@
         "type": "object",
         "properties": {
           "tempKeyUuid": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           },
           "accessMode": {
-            "type": "string",
-            "enum": [
-              "public",
-              "user-whitelist"
-            ]
+            "$ref": "#/components/schemas/AccessMode"
           },
           "allowedUserIds": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "default": []
           },
           "validFrom": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Moment"
           },
           "validUntil": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Moment"
           },
           "maxUses": {
             "type": [
@@ -10663,7 +11113,10 @@
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "aggregateId": {
             "type": "string"
@@ -10693,7 +11146,8 @@
             ]
           },
           "tempKeyUuid": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -10937,7 +11391,8 @@
         "type": "object",
         "properties": {
           "tempKeyUuid": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -10948,7 +11403,10 @@
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "aggregateId": {
             "type": "string"
@@ -11198,6 +11656,16 @@
         "required": [
           "error",
           "message"
+        ]
+      },
+      "Failure": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SimpleError"
+          },
+          {
+            "$ref": "#/components/schemas/RequestError"
+          }
         ]
       },
       "GetAccessibleLocksResponse": {
@@ -13135,6 +13603,54 @@
           "suspendedAt"
         ]
       },
+      "InvalidRequest": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "number",
+                  "description": "7001: the field does not match this document"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Where it is: body, params or query, then the field"
+                }
+              },
+              "required": [
+                "code",
+                "message",
+                "path"
+              ]
+            }
+          },
+          "result": {
+            "type": "object",
+            "properties": {},
+            "description": "Always empty"
+          }
+        },
+        "required": [
+          "success",
+          "errors",
+          "result"
+        ]
+      },
       "KeyAddedData": {
         "type": "object",
         "properties": {
@@ -13175,6 +13691,35 @@
           "uuid",
           "timestamp",
           "keyUuid"
+        ]
+      },
+      "KeyDoor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "lockId": {
+            "type": "string"
+          },
+          "lockUuid": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessMethod": {
+            "$ref": "#/components/schemas/AccessMethod"
+          }
+        },
+        "required": [
+          "id",
+          "lockId",
+          "lockUuid",
+          "accessMethod"
         ]
       },
       "KeyRemovedData": {
@@ -13392,7 +13937,8 @@
               "type": "object",
               "properties": {
                 "uuid": {
-                  "type": "string"
+                  "type": "string",
+                  "format": "uuid"
                 },
                 "lockId": {
                   "type": "number"
@@ -13401,11 +13947,7 @@
                   "type": "string"
                 },
                 "accessMode": {
-                  "type": "string",
-                  "enum": [
-                    "public",
-                    "user-whitelist"
-                  ]
+                  "$ref": "#/components/schemas/AccessMode"
                 },
                 "allowedUserIds": {
                   "type": "array",
@@ -13471,113 +14013,7 @@
           "tempKeys": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "uuid": {
-                  "type": "string"
-                },
-                "url": {
-                  "type": "string"
-                },
-                "validFrom": {
-                  "type": "string"
-                },
-                "validUntil": {
-                  "type": "string"
-                },
-                "description": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "createdBy": {
-                  "type": "string"
-                },
-                "createdAt": {
-                  "type": "string"
-                },
-                "revokedAt": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "accessMode": {
-                  "type": "string",
-                  "enum": [
-                    "public",
-                    "user-whitelist"
-                  ]
-                },
-                "allowedUserIds": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "maxUses": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "usedCount": {
-                  "type": "number"
-                },
-                "doors": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "number"
-                      },
-                      "lockId": {
-                        "type": "string"
-                      },
-                      "lockUuid": {
-                        "type": "string"
-                      },
-                      "label": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "accessMethod": {
-                        "type": "string",
-                        "enum": [
-                          "key",
-                          "code",
-                          "both"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "lockId",
-                      "lockUuid",
-                      "accessMethod"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "uuid",
-                "url",
-                "validFrom",
-                "validUntil",
-                "description",
-                "createdBy",
-                "createdAt",
-                "revokedAt",
-                "accessMode",
-                "allowedUserIds",
-                "maxUses",
-                "usedCount",
-                "doors"
-              ]
+              "$ref": "#/components/schemas/UnifiedTempKey"
             }
           }
         },
@@ -13839,6 +14275,11 @@
           "credentialIndex",
           "timestamp"
         ]
+      },
+      "Moment": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "Z$"
       },
       "NoEventCommandResponse": {
         "type": "object",
@@ -15342,6 +15783,32 @@
           "event"
         ]
       },
+      "RevokeKeyResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alreadyRevoked": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Another request revoked the key first"
+          }
+        },
+        "required": [
+          "success",
+          "uuid"
+        ]
+      },
       "RevokeWalletPassError": {
         "anyOf": [
           {
@@ -16832,6 +17299,81 @@
           "event"
         ]
       },
+      "UnifiedTempKey": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string"
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accessMode": {
+            "$ref": "#/components/schemas/AccessMode"
+          },
+          "allowedUserIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxUses": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "usedCount": {
+            "type": "number"
+          },
+          "doors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyDoor"
+            }
+          }
+        },
+        "required": [
+          "uuid",
+          "url",
+          "validFrom",
+          "validUntil",
+          "description",
+          "createdBy",
+          "createdAt",
+          "revokedAt",
+          "accessMode",
+          "allowedUserIds",
+          "maxUses",
+          "usedCount",
+          "doors"
+        ]
+      },
       "UnlinkCameraFromLockRequest": {
         "type": "object",
         "properties": {}
@@ -17289,15 +17831,14 @@
         "type": "object",
         "properties": {
           "tempKeyUuid": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           },
           "validFrom": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Moment"
           },
           "validUntil": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Moment"
           },
           "maxUses": {
             "type": [
@@ -17307,28 +17848,25 @@
             "exclusiveMinimum": 0
           },
           "allowedUserIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+            "$ref": "#/components/schemas/UserIds"
           },
           "accessMode": {
-            "type": "string",
-            "enum": [
-              "public",
-              "user-whitelist"
-            ]
+            "$ref": "#/components/schemas/AccessMode"
           }
         },
         "required": [
           "tempKeyUuid"
-        ]
+        ],
+        "minProperties": 2
       },
       "UpdateTempKeyResponse": {
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "aggregateId": {
             "type": "string"
@@ -17369,12 +17907,10 @@
         "type": "object",
         "properties": {
           "validFrom": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Moment"
           },
           "validUntil": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Moment"
           },
           "maxUses": {
             "type": [
@@ -17385,17 +17921,10 @@
             "description": "null = unlimited"
           },
           "accessMode": {
-            "type": "string",
-            "enum": [
-              "public",
-              "user-whitelist"
-            ]
+            "$ref": "#/components/schemas/AccessMode"
           },
           "allowedUserIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+            "$ref": "#/components/schemas/UserIds"
           },
           "description": {
             "type": [
@@ -17404,122 +17933,20 @@
             ],
             "maxLength": 2000
           }
-        }
+        },
+        "minProperties": 1
       },
       "UpdateUnifiedTempKeyResponse": {
         "type": "object",
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           },
           "tempKey": {
-            "type": "object",
-            "properties": {
-              "uuid": {
-                "type": "string"
-              },
-              "url": {
-                "type": "string"
-              },
-              "validFrom": {
-                "type": "string"
-              },
-              "validUntil": {
-                "type": "string"
-              },
-              "description": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "createdBy": {
-                "type": "string"
-              },
-              "createdAt": {
-                "type": "string"
-              },
-              "revokedAt": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "accessMode": {
-                "type": "string",
-                "enum": [
-                  "public",
-                  "user-whitelist"
-                ]
-              },
-              "allowedUserIds": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "maxUses": {
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "usedCount": {
-                "type": "number"
-              },
-              "doors": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "number"
-                    },
-                    "lockId": {
-                      "type": "string"
-                    },
-                    "lockUuid": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "accessMethod": {
-                      "type": "string",
-                      "enum": [
-                        "key",
-                        "code",
-                        "both"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "lockId",
-                    "lockUuid",
-                    "accessMethod"
-                  ]
-                }
-              }
-            },
-            "required": [
-              "uuid",
-              "url",
-              "validFrom",
-              "validUntil",
-              "description",
-              "createdBy",
-              "createdAt",
-              "revokedAt",
-              "accessMode",
-              "allowedUserIds",
-              "maxUses",
-              "usedCount",
-              "doors"
-            ]
+            "$ref": "#/components/schemas/UnifiedTempKey"
           }
         },
         "required": [
@@ -17739,6 +18166,13 @@
           "action",
           "timestamp"
         ]
+      },
+      "UserIds": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        }
       },
       "UserPhoneNumberUpdatedData": {
         "type": "object",
