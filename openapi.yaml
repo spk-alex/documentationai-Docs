@@ -315,7 +315,7 @@
     "/users/{id}/wallet/link": {
       "get": {
         "summary": "Get wallet install URL",
-        "description": "Returns a URL the user can open to install their wallet key into Apple Wallet or Google Wallet. Returns 404 if the user has no wallet key the caller may see (partners see only their own org's key).",
+        "description": "Returns a URL the user can open to install their wallet key into Apple Wallet or Google Wallet. Returns 404 if the user has no wallet key the caller may see (partners see only their own org's key). Without familyPassId the link is the normal key's; with it, the link of that family key, whose Apple pass shares with the 10 shareable IDs of its family pass.",
         "operationId": "get_GetUserWalletLinkRoute",
         "parameters": [
           {
@@ -337,6 +337,16 @@
             "description": "Super-admin keys and the user themself: pick the wallet key of this org",
             "name": "orgId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "A family wallet key, named by its family pass record ID (AA-481): the link of that key. Absent: the normal key."
+            },
+            "required": false,
+            "description": "A family wallet key, named by its family pass record ID (AA-481): the link of that key. Absent: the normal key.",
+            "name": "familyPassId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -351,7 +361,7 @@
             }
           },
           "400": {
-            "description": "Legacy link mode only: the user has a wallet key but no email (needed for Apple)",
+            "description": "In any link mode: the familyPassId query is not a UUID (the error names the query field). Legacy link mode only: the user has a wallet key but no email (needed for Apple)",
             "content": {
               "application/json": {
                 "schema": {
@@ -361,7 +371,7 @@
             }
           },
           "404": {
-            "description": "The user has no wallet key this caller may see",
+            "description": "The user has no wallet key this caller may see, or none with the familyPassId given (a family key is seen by its holder, a partner of the org that issued it and a super-admin key)",
             "content": {
               "application/json": {
                 "schema": {
